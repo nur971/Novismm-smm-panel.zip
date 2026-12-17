@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SMM প্যানেল</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <b>SMM প্যানেল</b>
+  <span class="bal" id="bal" hidden></span>
+</header>
+
+<nav id="nav" hidden>
+  <button data-go="order">নতুন অর্ডার</button>
+  <button data-go="orders">আমার অর্ডার</button>
+  <button data-go="funds">টাকা যোগ করুন</button>
+  <button data-go="out">লগআউট</button>
+</nav>
+
+<main>
+  <section data-view="auth" class="card">
+    <h2 id="authTitle">লগইন করুন</h2>
+    <div id="nameBox" hidden><label for="name">নাম</label><input id="name" autocomplete="name"></div>
+    <label for="email">ইমেইল</label><input id="email" type="email" autocomplete="email">
+    <label for="pass">পাসওয়ার্ড</label><input id="pass" type="password" autocomplete="current-password">
+    <button class="primary" id="authBtn">লগইন</button>
+    <p class="center"><span id="authAsk">অ্যাকাউন্ট নেই?</span> <button class="link" id="authSwitch">রেজিস্ট্রেশন করুন</button></p>
+  </section>
+
+  <section data-view="order" class="card" hidden>
+    <h2>নতুন অর্ডার</h2>
+    <label for="cat">ক্যাটাগরি</label><select id="cat"></select>
+    <label for="svc">সার্ভিস</label><select id="svc"></select>
+    <div class="info" id="svcInfo" hidden></div>
+    <label for="link">লিংক</label><input id="link" placeholder="https://...">
+    <label for="qty">পরিমাণ</label><input id="qty" type="number" inputmode="numeric">
+    <div class="total" id="total"></div>
+    <button class="primary" id="orderBtn">অর্ডার করুন</button>
+  </section>
+
+  <section data-view="orders" class="card" hidden>
+    <h2>আমার অর্ডার</h2>
+    <div id="orderList"></div>
+  </section>
+
+  <section data-view="funds" hidden>
+    <div class="card">
+      <h2>অটো পেমেন্ট (bKash / Nagad)</h2>
+      <label for="payAmt">পরিমাণ (টাকা, সর্বনিম্ন ১০)</label><input id="payAmt" type="number" inputmode="decimal">
+      <button class="primary" id="payBtn">পেমেন্ট করুন</button>
+      <p class="center">পেমেন্ট শেষ হলে ব্যালেন্স নিজে থেকেই যোগ হবে</p>
+    </div>
+    <div class="card">
+      <h2>ম্যানুয়াল পেমেন্ট</h2>
+      <div class="info" id="payInfo"></div>
+      <label for="method">মাধ্যম</label>
+      <select id="method"><option>bKash</option><option>Nagad</option><option>Rocket</option></select>
+      <label for="amount">পরিমাণ (টাকা)</label><input id="amount" type="number" inputmode="decimal">
+      <label for="trx">Transaction ID</label><input id="trx">
+      <button class="primary" id="fundBtn">জমা দিন</button>
+    </div>
+    <div class="card"><h2>আগের অনুরোধ</h2><div id="fundList"></div></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
