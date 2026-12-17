@@ -1,0 +1,39 @@
+:root{--bg:#EEF2F7;--ink:#0B1B33;--mute:#5B6B82;--line:#D5DDE8;--card:#fff;--accent:#0057FF;--ok:#12805C;--bad:#C62828;--warn:#B26A00}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hind Siliguri","Noto Sans Bengali",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--ink);color:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+header b{font-size:20px}
+header .bal{background:#1d3358;padding:6px 12px;border-radius:8px;font-size:15px}
+nav{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:8px 14px;border-radius:8px;font:inherit;color:var(--mute);cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--accent);color:#fff}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 12px;font-size:18px}
+label{display:block;margin:10px 0 4px;font-size:14px;color:var(--mute)}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+button.primary{margin-top:14px;width:100%;padding:12px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button.primary:disabled{opacity:.6}
+button.small{padding:6px 12px;border:0;border-radius:6px;font:inherit;cursor:pointer;color:#fff;background:var(--ok)}
+button.small.no{background:var(--bad)}
+button.link{background:none;border:0;color:var(--accent);font:inherit;cursor:pointer;padding:0}
+.info{background:#F3F7FF;border-left:3px solid var(--accent);padding:8px 12px;border-radius:6px;font-size:14px;margin-top:10px}
+.total{font-size:18px;font-weight:700;margin-top:10px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.row:first-of-type{border-top:0}
+.row small{color:var(--mute);display:block;word-break:break-all}
+.tag{padding:2px 8px;border-radius:20px;font-size:12px;background:#E6ECF5;white-space:nowrap;height:fit-content}
+.tag.Completed,.tag.approved{background:#DDF3EA;color:var(--ok)}
+.tag.Canceled,.tag.Partial,.tag.rejected{background:#FBE4E4;color:var(--bad)}
+.tag.pending,.tag.Pending,.tag.Processing{background:#FFF1D6;color:var(--warn)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#F3F7FF;border-radius:8px;padding:10px 12px}
+.stat b{display:block;font-size:20px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%}
+#toast.show{opacity:1}
+#toast.bad{background:var(--bad)}
+.center{text-align:center;color:var(--mute);margin-top:12px}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+header a{color:#fff}
