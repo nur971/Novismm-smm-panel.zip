@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>অ্যাডমিন</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header><b>অ্যাডমিন</b><a href="/">ইউজার পেজ</a></header>
+<main>
+  <div class="card">
+    <h2>সারসংক্ষেপ</h2>
+    <div class="grid" id="stats"></div>
+    <button class="primary" id="syncBtn">সার্ভিস লিস্ট রিফ্রেশ করুন</button>
+  </div>
+
+  <div class="card">
+    <h2>পেন্ডিং টাকা যোগের অনুরোধ</h2>
+    <div id="funds"></div>
+  </div>
+
+  <div class="card">
+    <h2>ইউজারকে ব্যালেন্স দিন</h2>
+    <label for="bEmail">টেলিগ্রাম আইডি বা ইমেইল</label><input id="bEmail">
+    <label for="bAmt">পরিমাণ (কাটতে মাইনাস দিন)</label><input id="bAmt" type="number" inputmode="decimal">
+    <button class="primary" id="bBtn">আপডেট করুন</button>
+  </div>
+
+  <div class="card">
+    <h2>লাভের শতাংশ</h2>
+    <label for="mk">প্রোভাইডারের রেটের উপর যত শতাংশ যোগ হবে</label><input id="mk" type="number" inputmode="decimal">
+    <button class="primary" id="mkBtn">সেভ করুন</button>
+  </div>
+
+  <div class="card">
+    <h2>ইউজার তালিকা</h2>
+    <div id="users"></div>
+  </div>
+</main>
+<div id="toast"></div>
+<script src="/admin.js"></script>
+</body>
+</html>
