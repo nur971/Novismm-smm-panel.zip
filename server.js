@@ -27,7 +27,8 @@ let rateMult = parseFloat(E('RATE_MULT') || '1'); // provider rate -> your curre
 let payInfo = E('PAY_INFO') || 'bKash/Nagad: 01XXXXXXXXX (Send Money)';
 let markup = parseFloat(E('MARKUP') || '30'); // percent (admin panel থেকে বদলানো যায়)
 let minDeposit = 10;
-let supportTg = ''; // টেলিগ্রাম ইউজারনেম (@ ছাড়া)
+let supportAgents = []; // লাইভ সাপোর্ট: সর্বোচ্চ ৩টি টেলিগ্রাম ইউজারনেম (@ ছাড়া)
+let channelLink = ''; // অফিসিয়াল টেলিগ্রাম চ্যানেলের লিংক
 let supportWa = ''; // হোয়াটসঅ্যাপ নাম্বার (দেশের কোডসহ, শুধু সংখ্যা)
 let helpline = '';
 let welcomeText = 'স্বাগতম! নিচের বাটনে চাপ দিয়ে প্যানেল খুলুন।';
@@ -40,6 +41,14 @@ function parseTg(v) {
   if (!v) return '';
   v = v.replace(/^https?:\/\/(www\.)?(t|telegram)\.me\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
   return /^[A-Za-z0-9_]{4,32}$/.test(v) ? v : null;
+}
+// চ্যানেল: @name, name, t.me/name বা t.me/+invite সব চলে। ফাঁকা = '', ভুল = null
+function parseChannel(v) {
+  v = String(v || '').trim();
+  if (!v) return '';
+  if (/^@?[A-Za-z0-9_]{4,32}$/.test(v)) return 'https://t.me/' + v.replace(/^@/, '');
+  v = v.replace(/^http:\/\//i, 'https://').replace(/^https:\/\/(www\.)?(telegram\.me|t\.me)\//i, 'https://t.me/').replace(/^(t|telegram)\.me\//i, 'https://t.me/');
+  return /^https:\/\/t\.me\/[A-Za-z0-9_+\-\/]{3,100}$/.test(v) ? v : null;
 }
 function parseWa(v) {
   v = String(v || '').trim();
@@ -256,7 +265,8 @@ app.post('/tg/webhook', (req, res) => {
 
 // ---------- User API ----------
 const links = () => ({
-  supportTelegram: supportTg ? 'https://t.me/' + supportTg : '',
+  supportAgents: supportAgents.map((u) => ({ user: u, url: 'https://t.me/' + u })),
+  channel: channelLink,
   supportWhatsapp: supportWa ? 'https://wa.me/' + supportWa : '',
   helpline, maintenance, maintMsg,
 });
@@ -398,7 +408,7 @@ app.get('/api/admin/stats', auth, admin, wrap(async (req, res) => {
 }));
 
 app.get('/api/admin/settings', auth, admin, (req, res) => res.json({
-  markup, rateMult, minDeposit, payInfo, tgUser: supportTg, waNum: supportWa, helpline,
+  markup, rateMult, minDeposit, payInfo, agents: supportAgents, channel: channelLink, waNum: supportWa, helpline,
   welcome: welcomeText, maintenance, maintMsg,
 }));
 app.post('/api/admin/settings', auth, admin, wrap(async (req, res) => {
@@ -407,18 +417,25 @@ app.post('/api/admin/settings', auth, admin, wrap(async (req, res) => {
   if (!(m >= 0 && m <= 1000)) return err(res, 400, 'লাভের শতাংশ ০ থেকে ১০০০ এর মধ্যে দিন');
   if (!(r > 0 && r <= 100000)) return err(res, 400, 'ডলার রেট সঠিক নয়');
   if (!(d >= 1 && d <= 100000)) return err(res, 400, 'সর্বনিম্ন টাকা যোগের পরিমাণ সঠিক নয়');
-  const tg = parseTg(b.tgUser), wa = parseWa(b.waNum), hl = parseHelpline(b.helpline);
-  if (tg === null) return err(res, 400, 'টেলিগ্রাম ইউজারনেম সঠিক নয় (ইংরেজি অক্ষর, সংখ্যা বা _, ৪-৩২ অক্ষর)');
+  const wa = parseWa(b.waNum), hl = parseHelpline(b.helpline), ch = parseChannel(b.channel);
+  const agents = [];
+  const raw = Array.isArray(b.agents) ? b.agents.slice(0, 3) : [];
+  for (let i = 0; i < raw.length; i++) {
+    const a = parseTg(raw[i]);
+    if (a === null) return err(res, 400, `সাপোর্ট ${i + 1} এর টেলিগ্রাম ইউজারনেম সঠিক নয় (ইংরেজি অক্ষর, সংখ্যা বা _, ৪-৩২ অক্ষর)`);
+    if (a && !agents.some((x) => x.toLowerCase() === a.toLowerCase())) agents.push(a);
+  }
+  if (ch === null) return err(res, 400, 'চ্যানেল লিংক সঠিক নয় (যেমন https://t.me/yourchannel)');
   if (wa === null) return err(res, 400, 'হোয়াটসঅ্যাপ নাম্বার সঠিক নয় (যেমন 01XXXXXXXXX)');
   if (hl === null) return err(res, 400, 'হেল্পলাইন নাম্বার সঠিক নয়');
   markup = m; rateMult = r; minDeposit = d;
   payInfo = String(b.payInfo || '').trim().slice(0, 300) || payInfo;
-  supportTg = tg; supportWa = wa; helpline = hl;
+  supportAgents = agents; channelLink = ch; supportWa = wa; helpline = hl;
   welcomeText = String(b.welcome || '').trim().slice(0, 500) || 'স্বাগতম! নিচের বাটনে চাপ দিয়ে প্যানেল খুলুন।';
   maintenance = b.maintenance === true || b.maintenance === '1' || b.maintenance === 1;
   maintMsg = String(b.maintMsg || '').trim().slice(0, 300) || 'প্যানেল সাময়িকভাবে বন্ধ আছে, একটু পরে চেষ্টা করুন।';
   await Setting.updateOne({ key: 'markup' }, { value: m }, { upsert: true });
-  await Setting.updateOne({ key: 'cfg' }, { value: { rateMult, minDeposit, payInfo, tg, wa, helpline, welcome: welcomeText, maintenance, maintMsg } }, { upsert: true });
+  await Setting.updateOne({ key: 'cfg' }, { value: { rateMult, minDeposit, payInfo, agents, channel: ch, wa, helpline, welcome: welcomeText, maintenance, maintMsg } }, { upsert: true });
   res.json({ ok: true });
 }));
 
@@ -505,7 +522,9 @@ app.use((req, res) => res.status(404).end());
     if (v.rateMult > 0) rateMult = v.rateMult;
     if (v.minDeposit >= 1) minDeposit = v.minDeposit;
     if (v.payInfo) payInfo = v.payInfo;
-    supportTg = parseTg(v.tg != null ? v.tg : v.supportTg) || '';
+    const list = Array.isArray(v.agents) ? v.agents : [v.tg != null ? v.tg : v.supportTg];
+    supportAgents = list.map((x) => parseTg(x)).filter(Boolean).slice(0, 3);
+    channelLink = parseChannel(v.channel) || '';
     supportWa = parseWa(v.wa != null ? v.wa : v.supportWa) || '';
     helpline = parseHelpline(v.helpline) || '';
     if (v.welcome) welcomeText = v.welcome;
