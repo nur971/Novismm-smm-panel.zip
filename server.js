@@ -1,7 +1,6 @@
 require('dotenv').config();
 const express = require('express');
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
@@ -9,26 +8,34 @@ const compression = require('compression');
 const path = require('path');
 const crypto = require('crypto');
 
-const { MONGO_URI, JWT_SECRET, PROVIDER_URL, PROVIDER_KEY, ADMIN_EMAIL, BOT_TOKEN, WEBAPP_URL, ADMIN_TG_ID, PAY_MERCHANT_ID, PAY_SECRET } = process.env;
+const E = (k) => (process.env[k] || '').trim();
+const MONGO_URI = E('MONGO_URI');
+const JWT_SECRET = E('JWT_SECRET');
+const PROVIDER_URL = E('PROVIDER_URL');
+const PROVIDER_KEY = E('PROVIDER_KEY');
+const BOT_TOKEN = E('BOT_TOKEN');
+const WEBAPP_URL = E('WEBAPP_URL');
+const ADMIN_TG_ID = E('ADMIN_TG_ID');
+const PAY_MERCHANT_ID = E('PAY_MERCHANT_ID');
+const PAY_SECRET = E('PAY_SECRET');
 const PAY_BASE = 'https://bdtwit-terbd.com';
 const HOOK_SECRET = BOT_TOKEN ? crypto.createHash('sha256').update('hook' + BOT_TOKEN).digest('hex').slice(0, 40) : '';
 const PORT = process.env.PORT || 3000;
-const RATE_MULT = parseFloat(process.env.RATE_MULT || '1'); // provider rate -> your currency
-const PAY_INFO = process.env.PAY_INFO || 'bKash/Nagad: 01XXXXXXXXX (Send Money)';
-let markup = parseFloat(process.env.MARKUP || '30'); // percent
+const RATE_MULT = parseFloat(E('RATE_MULT') || '1'); // provider rate -> your currency
+const PAY_INFO = E('PAY_INFO') || 'bKash/Nagad: 01XXXXXXXXX (Send Money)';
+let markup = parseFloat(E('MARKUP') || '30'); // percent
+let botUsername = '';
 
-if (!MONGO_URI || !JWT_SECRET || !PROVIDER_URL || !PROVIDER_KEY) {
-  console.error('Missing env: MONGO_URI, JWT_SECRET, PROVIDER_URL, PROVIDER_KEY');
+if (!MONGO_URI || !JWT_SECRET || !PROVIDER_URL || !PROVIDER_KEY || !BOT_TOKEN) {
+  console.error('Missing env: MONGO_URI, JWT_SECRET, PROVIDER_URL, PROVIDER_KEY, BOT_TOKEN');
   process.exit(1);
 }
 
 // ---------- Models ----------
 const User = mongoose.model('User', new mongoose.Schema({
   name: String,
-  email: { type: String, unique: true, sparse: true, lowercase: true, trim: true },
   telegramId: { type: Number, unique: true, sparse: true },
   username: String,
-  password: String,
   balance: { type: Number, default: 0 },
   role: { type: String, default: 'user' },
   createdAt: { type: Date, default: Date.now },
@@ -93,17 +100,27 @@ async function syncOrders() {
 // ---------- App ----------
 const app = express();
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
 app.use(helmet({
   frameguard: false,
-  contentSecurityPolicy: { directives: { defaultSrc: ["'self'"], scriptSrc: ["'self'", 'https://telegram.org'], styleSrc: ["'self'"], imgSrc: ["'self'", 'data:'], connectSrc: ["'self'"], frameAncestors: ["'self'", 'https://web.telegram.org', 'https://*.telegram.org'] } },
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", 'https://telegram.org', 'blob:'],
+      styleSrc: ["'self'", 'blob:'],
+      imgSrc: ["'self'", 'data:'],
+      connectSrc: ["'self'"],
+      frameAncestors: ["'self'", 'https://web.telegram.org', 'https://*.telegram.org'],
+    },
+  },
 }));
+app.use((req, res, next) => { res.set('X-Robots-Tag', 'noindex, nofollow'); next(); });
 app.use(compression());
 app.use(express.json({ limit: '20kb' }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, max: 400 }));
 const authLimit = rateLimit({ windowMs: 15 * 60 * 1000, max: 25 });
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 
-const sign = (u) => jwt.sign({ id: u._id }, JWT_SECRET, { expiresIn: '30d' });
+const sign = (u) => jwt.sign({ id: u._id }, JWT_SECRET, { expiresIn: '1d' });
 const err = (res, code, msg) => res.status(code).json({ error: msg });
 
 async function auth(req, res, next) {
@@ -111,35 +128,33 @@ async function auth(req, res, next) {
     const t = (req.headers.authorization || '').replace('Bearer ', '');
     const { id } = jwt.verify(t, JWT_SECRET);
     const u = await User.findById(id);
-    if (!u) return err(res, 401, 'আবার লগইন করুন');
+    if (!u) return err(res, 401, 'টেলিগ্রাম থেকে আবার খুলুন');
     req.user = u; next();
-  } catch { err(res, 401, 'আবার লগইন করুন'); }
+  } catch { err(res, 401, 'টেলিগ্রাম থেকে আবার খুলুন'); }
 }
 const admin = (req, res, next) => (req.user.role === 'admin' ? next() : err(res, 403, 'অনুমতি নেই'));
-const safe = (u) => ({ id: u._id, name: u.name, email: u.email, balance: u.balance, role: u.role });
+const safe = (u) => ({ id: u._id, name: u.name, balance: u.balance, role: u.role });
 const wrap = (fn) => (req, res) => fn(req, res).catch((e) => { console.error(e); err(res, 500, 'সার্ভারে সমস্যা হয়েছে'); });
 
-app.get('/healthz', (_, res) => res.send('ok'));
-app.get('/api/config', (_, res) => res.json({ payInfo: PAY_INFO }));
+// ---------- Hidden UI: only an empty shell is public ----------
+const PUB = path.join(__dirname, 'public');
+app.get('/', (req, res) => res.sendFile(path.join(PUB, 'index.html')));
+app.get('/gate.js', (req, res) => res.sendFile(path.join(PUB, 'gate.js')));
+app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nDisallow: /\n'));
+app.get('/healthz', (req, res) => res.send('ok'));
 
-app.post('/api/register', authLimit, wrap(async (req, res) => {
-  const { name, email, password } = req.body;
-  if (!name || !email || !password || password.length < 6) return err(res, 400, 'সব তথ্য দিন, পাসওয়ার্ড কমপক্ষে ৬ অক্ষর');
-  if (await User.findOne({ email: String(email).toLowerCase() })) return err(res, 400, 'এই ইমেইল আগেই ব্যবহার হয়েছে');
-  const role = ADMIN_EMAIL && String(email).toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'admin' : 'user';
-  const u = await User.create({ name: String(name).slice(0, 60), email, password: await bcrypt.hash(password, 10), role });
-  res.json({ token: sign(u), user: safe(u) });
-}));
-
-app.post('/api/login', authLimit, wrap(async (req, res) => {
-  const u = await User.findOne({ email: String(req.body.email || '').toLowerCase() });
-  if (!u || !u.password || !(await bcrypt.compare(String(req.body.password || ''), u.password))) return err(res, 400, 'ইমেইল বা পাসওয়ার্ড ভুল');
-  res.json({ token: sign(u), user: safe(u) });
-}));
+// real UI files are sent only to a verified Telegram session (admin files only to admin)
+const UI = new Map([['app.html', false], ['app.js', false], ['style.css', false], ['admin.html', true], ['admin.js', true]]);
+app.get('/ui/:file', auth, (req, res) => {
+  const f = req.params.file;
+  if (!UI.has(f)) return res.status(404).end();
+  if (UI.get(f) && req.user.role !== 'admin') return res.status(403).end();
+  res.set('Cache-Control', 'no-store');
+  res.sendFile(path.join(PUB, f));
+});
 
 // ---------- Telegram ----------
 function tgApi(method, body) {
-  if (!BOT_TOKEN) return Promise.resolve({ ok: false });
   return fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000),
   }).then((r) => r.json()).catch((e) => ({ ok: false, error: e.message }));
@@ -164,28 +179,29 @@ function verifyInitData(initData) {
   try { return JSON.parse(p.get('user')); } catch { return null; }
 }
 app.post('/api/tg-auth', authLimit, wrap(async (req, res) => {
-  if (!BOT_TOKEN) return err(res, 400, 'বট কনফিগার করা নেই');
   const tu = verifyInitData(String(req.body.initData || ''));
   if (!tu || !tu.id) return err(res, 401, 'টেলিগ্রাম যাচাই ব্যর্থ হয়েছে');
   const name = [tu.first_name, tu.last_name].filter(Boolean).join(' ') || tu.username || 'User';
   let u = await User.findOne({ telegramId: tu.id });
   if (!u) u = await User.create({ telegramId: tu.id, username: tu.username, name: name.slice(0, 60) });
-  if (ADMIN_TG_ID && String(tu.id) === String(ADMIN_TG_ID) && u.role !== 'admin') { u.role = 'admin'; await u.save(); }
+  if (ADMIN_TG_ID && String(tu.id) === ADMIN_TG_ID && u.role !== 'admin') { u.role = 'admin'; await u.save(); }
   res.json({ token: sign(u), user: safe(u) });
 }));
 app.post('/tg/webhook', (req, res) => {
   if (req.headers['x-telegram-bot-api-secret-token'] !== HOOK_SECRET) return res.sendStatus(403);
   res.sendStatus(200);
   const m = req.body && req.body.message;
-  if (m && m.chat && m.chat.type === 'private') {
+  if (m && m.chat && m.chat.type === 'private' && WEBAPP_URL) {
     tgApi('sendMessage', {
       chat_id: m.chat.id,
-      text: 'স্বাগতম! নিচের বাটনে চাপ দিয়ে প্যানেল খুলুন। আলাদা লগইন লাগবে না।',
+      text: 'স্বাগতম! নিচের বাটনে চাপ দিয়ে প্যানেল খুলুন।',
       reply_markup: { inline_keyboard: [[{ text: 'প্যানেল খুলুন', web_app: { url: WEBAPP_URL } }]] },
     });
   }
 });
 
+// ---------- User API ----------
+app.get('/api/config', auth, (req, res) => res.json({ payInfo: PAY_INFO }));
 app.get('/api/me', auth, (req, res) => res.json(safe(req.user)));
 
 app.get('/api/services', auth, (req, res) => {
@@ -261,11 +277,13 @@ async function reconcile(userId) {
   }
 }
 app.post('/api/pay/create', auth, wrap(async (req, res) => {
-  if (!PAY_MERCHANT_ID || !PAY_SECRET || !WEBAPP_URL) return err(res, 400, 'পেমেন্ট গেটওয়ে চালু করা নেই');
+  const missing = [['PAY_MERCHANT_ID', PAY_MERCHANT_ID], ['PAY_SECRET', PAY_SECRET], ['WEBAPP_URL', WEBAPP_URL]].filter((x) => !x[1]).map((x) => x[0]);
+  if (missing.length) return err(res, 400, req.user.role === 'admin' ? 'Render-এ এই ভ্যালু নেই: ' + missing.join(', ') : 'পেমেন্ট এখন চালু নেই, অ্যাডমিনকে জানান');
   const amount = Number(parseFloat(req.body.amount).toFixed(2));
   if (!(amount >= 10) || amount > 100000) return err(res, 400, 'সর্বনিম্ন ১০ টাকা দিন');
   const orderId = 'P' + Date.now() + crypto.randomBytes(3).toString('hex').toUpperCase();
-  const data = { merchant_id: PAY_MERCHANT_ID, order_id: orderId, amount, pay_method: 'select', return_url: WEBAPP_URL.replace(/\/$/, '') + '/paid.html' };
+  const back = botUsername ? 'https://t.me/' + botUsername : WEBAPP_URL.replace(/\/$/, '');
+  const data = { merchant_id: PAY_MERCHANT_ID, order_id: orderId, amount, pay_method: 'select', return_url: back };
   data.sign = gwSign(data);
   let d;
   try {
@@ -289,7 +307,7 @@ app.post('/api/pay/webhook', async (req, res) => {
   } catch (e) { console.error('pay webhook:', e.message); res.status(500).send('FAIL'); }
 });
 
-// ---------- Admin ----------
+// ---------- Admin API ----------
 app.get('/api/admin/stats', auth, admin, wrap(async (req, res) => {
   let providerBalance = null;
   try { const b = await provider({ action: 'balance' }); providerBalance = `${b.balance} ${b.currency || ''}`; } catch {}
@@ -300,7 +318,7 @@ app.get('/api/admin/stats', auth, admin, wrap(async (req, res) => {
   });
 }));
 app.get('/api/admin/funds', auth, admin, wrap(async (req, res) => {
-  res.json(await Fund.find({ status: 'pending', auto: { $ne: true } }).sort({ createdAt: 1 }).populate('user', 'name email username telegramId'));
+  res.json(await Fund.find({ status: 'pending', auto: { $ne: true } }).sort({ createdAt: 1 }).populate('user', 'name username telegramId'));
 }));
 app.post('/api/admin/funds/:id/:action', auth, admin, wrap(async (req, res) => {
   const approve = req.params.action === 'approve';
@@ -311,13 +329,13 @@ app.post('/api/admin/funds/:id/:action', auth, admin, wrap(async (req, res) => {
   res.json({ ok: true });
 }));
 app.get('/api/admin/users', auth, admin, wrap(async (req, res) => {
-  res.json(await User.find().sort({ createdAt: -1 }).limit(100).select('name email username telegramId balance role'));
+  res.json(await User.find().sort({ createdAt: -1 }).limit(100).select('name username telegramId balance role'));
 }));
 app.post('/api/admin/balance', auth, admin, wrap(async (req, res) => {
   const amount = parseFloat(req.body.amount);
   if (!amount) return err(res, 400, 'পরিমাণ দিন');
   const key = String(req.body.email || '').trim().replace(/^@/, '');
-  const q = /^\d+$/.test(key) ? { telegramId: +key } : { email: key.toLowerCase() };
+  const q = /^\d+$/.test(key) ? { telegramId: +key } : { username: key };
   const u = await User.findOneAndUpdate(q, { $inc: { balance: amount } }, { new: true });
   if (!u) return err(res, 404, 'ইউজার পাওয়া যায়নি');
   res.json({ ok: true, balance: u.balance });
@@ -331,18 +349,24 @@ app.post('/api/admin/markup', auth, admin, wrap(async (req, res) => {
 }));
 app.post('/api/admin/sync', auth, admin, wrap(async (req, res) => { await syncServices(); res.json({ services: services.length }); }));
 
+// anything else: blank 404
+app.use((req, res) => res.status(404).end());
+
 // ---------- Start ----------
 (async () => {
   await mongoose.connect(MONGO_URI);
   const m = await Setting.findOne({ key: 'markup' });
   if (m) markup = m.value;
   await syncServices();
-  if (BOT_TOKEN && WEBAPP_URL) {
+  const me = await tgApi('getMe', {});
+  if (me.ok) botUsername = me.result.username;
+  if (WEBAPP_URL) {
     const base = WEBAPP_URL.replace(/\/$/, '');
     const w = await tgApi('setWebhook', { url: base + '/tg/webhook', secret_token: HOOK_SECRET, allowed_updates: ['message'] });
     console.log('Telegram webhook:', w.ok ? 'ok' : JSON.stringify(w));
     await tgApi('setChatMenuButton', { menu_button: { type: 'web_app', text: 'প্যানেল', web_app: { url: base } } });
   }
+  console.log('Gateway env:', PAY_MERCHANT_ID && PAY_SECRET && WEBAPP_URL ? 'ok' : 'MISSING');
   setInterval(syncServices, 10 * 60 * 1000);
   setInterval(syncOrders, 2 * 60 * 1000);
   app.listen(PORT, () => console.log('Panel running on', PORT));
