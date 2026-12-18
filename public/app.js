@@ -5,7 +5,7 @@
   const tg = window.Telegram && window.Telegram.WebApp;
 
   // সাপোর্ট লিংক: এখানে নিজের টেলিগ্রাম ও হোয়াটসঅ্যাপ লিংক বসান (ফাঁকা রাখলে বাটনে মেসেজ আসবে)
-  const SUPPORT = { telegram: '', whatsapp: '' };
+  const SUPPORT = { telegram: '', whatsapp: '', helpline: '' }; // অ্যাডমিন প্যানেল থেকে সেট হয়
 
   const PLATFORMS = {
     ig: /instagram/i, fb: /facebook|\bfb\b/i, yt: /youtube/i, tt: /tiktok/i,
@@ -39,8 +39,34 @@
     if (v === 'orders') loadOrders();
     if (v === 'funds') loadFunds();
   }
+  let balVal = 0;
+  let balHidden = false;
+  try { balHidden = localStorage.getItem('bh') === '1'; } catch {}
+  function renderBal() {
+    $('#stBal').textContent = balHidden ? '****' : balVal.toFixed(2);
+    $('#eyeBtn').innerHTML = '<svg><use href="#' + (balHidden ? 'i-eyeoff' : 'i-eye') + '"/></svg>';
+  }
   function setBalance(b) {
-    $('#stBal').textContent = Number(b).toFixed(2) + ' ৳';
+    balVal = Number(b) || 0;
+    renderBal();
+  }
+  function setProfile(user) {
+    const tu = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || {};
+    const name = user.name || [tu.first_name, tu.last_name].filter(Boolean).join(' ') || 'User';
+    const uname = user.username || tu.username || '';
+    const photo = user.photoUrl || tu.photo_url || '';
+    const first = name.trim().charAt(0).toUpperCase() || 'U';
+    $('#uName').textContent = name;
+    const tid = user.telegramId || tu.id || '';
+    $('#uUser').textContent = (uname ? '@' + uname + ' • ' : '') + (tid ? 'ID: ' + tid : '');
+    $('#picTxt').textContent = first;
+    $('#avTxt').textContent = first;
+    [['#pic', '#picTxt'], ['#avImg', '#avTxt']].forEach(([i, t]) => {
+      const img = $(i);
+      img.onerror = () => { img.hidden = true; $(t).hidden = false; };
+      img.onload = () => { img.hidden = false; $(t).hidden = true; };
+      if (photo) img.src = photo;
+    });
   }
   async function loadStats() {
     try {
@@ -51,9 +77,7 @@
     } catch {}
   }
   async function enter(user) {
-    const tu = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-    $('#stUser').textContent = tu && tu.username ? '@' + tu.username : user.name;
-    $('#avatar').textContent = (user.name || 'U').trim().charAt(0).toUpperCase();
+    setProfile(user);
     if (user.role === 'admin' && !document.querySelector('#nav [data-go="admin"]')) {
       const b = document.createElement('button');
       b.dataset.go = 'admin';
@@ -61,6 +85,7 @@
       $('#nav').appendChild(b);
     }
     setBalance(user.balance);
+    api('/config').then(applyConfig).catch(() => {});
     services = await api('/services');
     setPlatform('all');
     show('order');
@@ -101,11 +126,17 @@
   function updateInfo() {
     const s = current();
     const box = $('#svcInfo');
-    if (!s) { box.hidden = true; $('#total').textContent = ''; return; }
+    if (!s) { box.hidden = true; $('#total').hidden = true; return; }
     box.hidden = false;
     box.textContent = `প্রতি ১০০০: ${s.rate} ৳ | সর্বনিম্ন ${s.min} | সর্বোচ্চ ${s.max}`;
     const q = parseInt($('#qty').value, 10) || 0;
-    $('#total').textContent = q ? 'মোট: ' + ((s.rate * q) / 1000).toFixed(2) + ' ৳' : '';
+    const t = $('#total');
+    if (!q) { t.hidden = true; return; }
+    const price = ((s.rateRaw || s.rate) * q) / 1000;
+    t.hidden = false;
+    t.classList.toggle('bad', q < s.min || q > s.max);
+    t.innerHTML = `<span>${q.toLocaleString('en-US')} টি</span><b>= ${price.toFixed(2)} ৳</b>` +
+      (q < s.min || q > s.max ? `<small>পরিমাণ ${s.min} থেকে ${s.max} এর মধ্যে দিন</small>` : '');
   }
 
   $('#pgrid').addEventListener('click', (e) => {
@@ -118,6 +149,13 @@
   $('#cat').addEventListener('change', fillServices);
   $('#svc').addEventListener('change', updateInfo);
   $('#qty').addEventListener('input', updateInfo);
+  $('#eyeBtn').addEventListener('click', () => {
+    balHidden = !balHidden;
+    try { localStorage.setItem('bh', balHidden ? '1' : '0'); } catch {}
+    renderBal();
+  });
+  $('#addMoney').addEventListener('click', () => show('funds'));
+  $('#myOrders').addEventListener('click', () => show('orders'));
   $('#massBtn').addEventListener('click', () => toast('মাস অর্ডার শীঘ্রই আসছে'));
 
   // ----- order -----
@@ -148,6 +186,7 @@
     try {
       const [cfg, list, me] = await Promise.all([api('/config'), api('/funds'), api('/me')]);
       setBalance(me.balance);
+      applyConfig(cfg);
       $('#payInfo').textContent = cfg.payInfo;
       $('#fundList').innerHTML = list.length
         ? list.map((f) => `<div class="row"><div>${esc(f.method)} - ${f.amount} ৳<small>${esc(f.trxId)}</small></div><span class="tag ${esc(f.status)}">${esc(f.status)}</span></div>`).join('')
@@ -190,6 +229,18 @@
     if (go === 'admin') { window.loadPage('admin'); return; }
     show(go);
   });
+  function applyConfig(cfg) {
+    SUPPORT.telegram = cfg.supportTelegram || '';
+    SUPPORT.whatsapp = cfg.supportWhatsapp || '';
+    SUPPORT.helpline = cfg.helpline || '';
+    $('#supTg').hidden = !SUPPORT.telegram;
+    $('#supWa').hidden = !SUPPORT.whatsapp;
+    $('#supHl').hidden = !SUPPORT.helpline;
+    const mt = $('#maint');
+    mt.hidden = !cfg.maintenance;
+    mt.textContent = cfg.maintMsg || '';
+    if (cfg.minDeposit) $('label[for="payAmt"]').textContent = `পরিমাণ (টাকা, সর্বনিম্ন ${cfg.minDeposit})`;
+  }
   function openSupport(url) {
     if (!url) return toast('সাপোর্ট লিংক সেট করা নেই', true);
     if (tg && /^https:\/\/t\.me\//.test(url) && tg.openTelegramLink) tg.openTelegramLink(url);
@@ -198,6 +249,17 @@
   }
   $('#supTg').addEventListener('click', () => openSupport(SUPPORT.telegram));
   $('#supWa').addEventListener('click', () => openSupport(SUPPORT.whatsapp));
+  $('#supHl').addEventListener('click', () => {
+    $('#hlNum').textContent = SUPPORT.helpline;
+    $('#hlCall').href = 'tel:' + SUPPORT.helpline.replace(/[^\d+]/g, '');
+    $('#hlModal').hidden = false;
+  });
+  $('#hlClose').addEventListener('click', () => { $('#hlModal').hidden = true; });
+  $('#hlModal').addEventListener('click', (e) => { if (e.target.id === 'hlModal') $('#hlModal').hidden = true; });
+  $('#hlCopy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(SUPPORT.helpline); toast('নাম্বার কপি হয়েছে'); }
+    catch { toast(SUPPORT.helpline); }
+  });
 
   let dark = false;
   try { dark = localStorage.getItem('dk') === '1'; } catch {}

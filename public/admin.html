@@ -1,33 +1,88 @@
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</svg>
 <div class="wrap">
-<header class="top"><b class="brand">অ্যাডমিন</b><button class="link back" id="back">ইউজার পেজ</button></header>
+<header class="top"><b class="brand">অ্যাডমিন প্যানেল</b><button class="link back" id="back">ইউজার পেজ</button></header>
+<nav class="tabs" id="tabs">
+  <button data-t="home" class="on">সারসংক্ষেপ</button>
+  <button data-t="set">সেটিংস</button>
+  <button data-t="funds">ফান্ড</button>
+  <button data-t="orders">অর্ডার</button>
+  <button data-t="users">ইউজার</button>
+  <button data-t="cast">ব্রডকাস্ট</button>
+</nav>
 <main>
-  <div class="card">
-    <h2>সারসংক্ষেপ</h2>
-    <div class="grid" id="stats"></div>
-    <button class="primary" id="syncBtn">সার্ভিস লিস্ট রিফ্রেশ করুন</button>
+  <div data-tab="home">
+    <div class="card">
+      <h2>সারসংক্ষেপ</h2>
+      <div class="grid" id="stats"></div>
+      <button class="primary" id="syncBtn">সার্ভিস লিস্ট রিফ্রেশ করুন</button>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>পেন্ডিং টাকা যোগের অনুরোধ</h2>
-    <div id="funds"></div>
+  <div data-tab="set" hidden>
+    <div class="card">
+      <h2>দাম ও লাভ</h2>
+      <label for="mk">লাভের শতাংশ (প্রোভাইডারের রেটের উপর %)</label><input id="mk" type="number" inputmode="decimal">
+      <label for="rm">ডলার রেট (১ USD = কত টাকা)</label><input id="rm" type="number" inputmode="decimal">
+      <label for="md">সর্বনিম্ন টাকা যোগের পরিমাণ</label><input id="md" type="number" inputmode="decimal">
+      <div class="info" id="mkPrev"></div>
+    </div>
+    <div class="card">
+      <h2>যোগাযোগ (ইউজার পেজে বাটন হয়ে দেখা যাবে)</h2>
+      <label for="stg">টেলিগ্রাম ইউজারনেম</label><input id="stg" placeholder="@yourname" autocapitalize="off" autocomplete="off">
+      <label for="swa">হোয়াটসঅ্যাপ নাম্বার</label><input id="swa" placeholder="01XXXXXXXXX" inputmode="tel">
+      <label for="hl">হেল্পলাইন নাম্বার</label><input id="hl" placeholder="01XXXXXXXXX" inputmode="tel">
+      <p class="hint">শুধু ইউজারনেম বা নাম্বার দিলেই লিংক নিজে বানিয়ে নেবে। ফাঁকা রাখলে ওই বাটন ইউজারের কাছে দেখাবে না।</p>
+    </div>
+    <div class="card">
+      <h2>পেমেন্ট ও বট</h2>
+      <label for="pi">ম্যানুয়াল পেমেন্টের তথ্য (যে নাম্বারে টাকা পাঠাবে)</label><input id="pi">
+      <label for="wl">বটের স্বাগত মেসেজ (/start দিলে যা আসবে)</label><textarea id="wl"></textarea>
+      <label for="mt">প্যানেলের অবস্থা</label>
+      <div class="sel"><select id="mt"><option value="0">চালু আছে</option><option value="1">বন্ধ (মেইনটেন্যান্স, নতুন অর্ডার ও টাকা যোগ বন্ধ)</option></select><svg class="chev"><use href="#i-chev"/></svg></div>
+      <label for="mm">বন্ধ থাকলে ইউজারকে যা দেখাবে</label><input id="mm">
+      <button class="primary" id="mkBtn">সব সেভ করুন</button>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>ইউজারকে ব্যালেন্স দিন</h2>
-    <label for="bEmail">টেলিগ্রাম আইডি বা ইউজারনেম</label><input id="bEmail">
-    <label for="bAmt">পরিমাণ (কাটতে মাইনাস দিন)</label><input id="bAmt" type="number" inputmode="decimal">
-    <button class="primary" id="bBtn">আপডেট করুন</button>
+  <div data-tab="funds" hidden>
+    <div class="card">
+      <h2>পেন্ডিং টাকা যোগের অনুরোধ</h2>
+      <div id="funds"></div>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>লাভের শতাংশ</h2>
-    <label for="mk">প্রোভাইডারের রেটের উপর যত শতাংশ যোগ হবে</label><input id="mk" type="number" inputmode="decimal">
-    <button class="primary" id="mkBtn">সেভ করুন</button>
+  <div data-tab="orders" hidden>
+    <div class="card">
+      <h2>সর্বশেষ ৫০টি অর্ডার</h2>
+      <div id="orders"></div>
+      <p class="hint">রিফান্ড শুধু ইউজারের ব্যালেন্সে টাকা ফেরত দেয়; প্রোভাইডারের অর্ডার বাতিল করে না।</p>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>ইউজার তালিকা</h2>
-    <div id="users"></div>
+  <div data-tab="users" hidden>
+    <div class="card">
+      <h2>ব্যালেন্স যোগ / কাটা</h2>
+      <label for="bEmail">টেলিগ্রাম আইডি বা ইউজারনেম</label><input id="bEmail" autocapitalize="off" autocomplete="off">
+      <label for="bAmt">পরিমাণ (কাটতে মাইনাস দিন)</label><input id="bAmt" type="number" inputmode="decimal">
+      <button class="primary" id="bBtn">আপডেট করুন</button>
+    </div>
+    <div class="card">
+      <h2>ইউজার খুঁজুন</h2>
+      <div class="search"><svg><use href="#i-search"/></svg><input id="uq" placeholder="নাম, ইউজারনেম বা আইডি" autocomplete="off"></div>
+      <div id="users"></div>
+    </div>
+  </div>
+
+  <div data-tab="cast" hidden>
+    <div class="card">
+      <h2>সব ইউজারকে মেসেজ পাঠান</h2>
+      <label for="bc">মেসেজ (সর্বোচ্চ ১০০০ অক্ষর)</label><textarea id="bc"></textarea>
+      <button class="primary" id="bcBtn">পাঠান</button>
+      <p class="hint">যারা বটে কখনও /start দেয়নি তাদের কাছে টেলিগ্রাম মেসেজ পৌঁছায় না।</p>
+    </div>
   </div>
 </main>
 </div>

@@ -8,6 +8,9 @@
   <symbol id="i-logo" viewBox="0 0 32 32"><rect width="32" height="32" rx="10" fill="url(#gv)"/><path d="M18 5L9 18h6l-1 9 9-13h-6z" fill="#fff"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A10 10 0 0112 6c6.4 0 10 6 10 6a17 17 0 01-3.2 3.8M6.5 7.6C3.9 9.3 2 12 2 12s3.6 7 10 7c1.5 0 2.9-.4 4.1-1" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="p-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.4 4-2 1.3a11 11 0 005.2 5.2l1.3-2 4 1.4v3a2 2 0 01-2.2 2A15.5 15.5 0 014.6 5.7 2 2 0 016.6 3.5z" fill="currentColor"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z" fill="currentColor"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.5l2 11h10l2-8H7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.5" fill="currentColor"/><circle cx="17" cy="19" r="1.5" fill="currentColor"/></symbol>
@@ -37,10 +40,11 @@
     </div>
     <div class="right">
       <span class="cur">BDT ৳ <svg><use href="#i-chev"/></svg></span>
-      <button class="ci tg" id="supTg" aria-label="Telegram"><svg><use href="#p-tg"/></svg></button>
-      <button class="ci wa" id="supWa" aria-label="WhatsApp"><svg><use href="#p-wa"/></svg></button>
+      <button class="ci tg" id="supTg" aria-label="Telegram" hidden><svg><use href="#p-tg"/></svg></button>
+      <button class="ci wa" id="supWa" aria-label="WhatsApp" hidden><svg><use href="#p-wa"/></svg></button>
+      <button class="ci hl" id="supHl" aria-label="Helpline" hidden><svg><use href="#p-phone"/></svg></button>
       <button class="ci moon" id="darkBtn" aria-label="Dark mode"><svg><use href="#i-moon"/></svg></button>
-      <div class="avatar" id="avatar">U</div>
+      <div class="avatar" id="avatar"><img id="avImg" alt="" hidden><span id="avTxt">U</span></div>
     </div>
   </header>
 
@@ -52,9 +56,22 @@
 
   <main>
     <div data-view="order" hidden>
+      <div class="info warn" id="maint" hidden></div>
+      <div class="bal" id="balCard">
+        <div class="bal-top">
+          <div class="pic"><img id="pic" alt="" hidden><span id="picTxt">U</span></div>
+          <div class="who"><div class="nm" id="uName">-</div><div class="un" id="uUser"></div></div>
+          <button class="eye" id="eyeBtn" aria-label="ব্যালেন্স দেখান বা লুকান"><svg><use href="#i-eye"/></svg></button>
+        </div>
+        <div class="bal-l">আপনার ব্যালেন্স</div>
+        <div class="bal-v"><span id="stBal">0.00</span><b>৳</b></div>
+        <div class="bal-act">
+          <button id="addMoney">+ টাকা যোগ করুন</button>
+          <button id="myOrders">আমার অর্ডার</button>
+        </div>
+      </div>
+
       <div class="stats">
-        <div class="sc"><svg class="sico"><use href="#s-user"/></svg><div><div class="v" id="stUser">-</div><div class="l">নাম</div></div></div>
-        <div class="sc"><svg class="sico"><use href="#s-wallet"/></svg><div><div class="v" id="stBal">0.00 ৳</div><div class="l">ব্যালেন্স</div></div></div>
         <div class="sc"><svg class="sico"><use href="#s-spent"/></svg><div><div class="v" id="stSpent">0.00 ৳</div><div class="l">মোট খরচ</div></div></div>
         <div class="sc"><svg class="sico"><use href="#s-bag"/></svg><div><div class="v" id="stOrders">0</div><div class="l">আপনার অর্ডার</div></div></div>
       </div>
@@ -99,7 +116,7 @@
         <div class="info" id="svcInfo" hidden></div>
         <label for="link">লিংক</label><input id="link" placeholder="https://...">
         <label for="qty">পরিমাণ</label><input id="qty" type="number" inputmode="numeric">
-        <div class="total" id="total"></div>
+        <div class="quote" id="total" hidden></div>
         <button class="primary" id="orderBtn">অর্ডার করুন</button>
       </div>
     </div>
@@ -130,5 +147,14 @@
       <div class="card"><h2>আগের অনুরোধ</h2><div id="fundList"></div></div>
     </div>
   </main>
+</div>
+<div class="modal" id="hlModal" hidden>
+  <div class="sheet">
+    <h2>হেল্পলাইন</h2>
+    <div class="hl-num" id="hlNum"></div>
+    <a class="callbtn" id="hlCall" href="tel:">কল করুন</a>
+    <button class="primary alt" id="hlCopy">নাম্বার কপি করুন</button>
+    <button class="link" id="hlClose">বন্ধ করুন</button>
+  </div>
 </div>
 <div id="toast"></div>
