@@ -11,6 +11,7 @@
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
   <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A10 10 0 0112 6c6.4 0 10 6 10 6a17 17 0 01-3.2 3.8M6.5 7.6C3.9 9.3 2 12 2 12s3.6 7 10 7c1.5 0 2.9-.4 4.1-1" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="p-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h3l1.4 4-2 1.3a11 11 0 005.2 5.2l1.3-2 4 1.4v3a2 2 0 01-2.2 2A15.5 15.5 0 014.6 5.7 2 2 0 016.6 3.5z" fill="currentColor"/></symbol>
+  <symbol id="i-headset" viewBox="0 0 24 24"><path d="M4 14v-2a8 8 0 0116 0v2M4 14h2.5v5H5a1 1 0 01-1-1zM20 14h-2.5v5H19a1 1 0 001-1zM17.5 19c0 1.7-2 2.5-5 2.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z" fill="currentColor"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="2.2" fill="none"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2.5l2 11h10l2-8H7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="19" r="1.5" fill="currentColor"/><circle cx="17" cy="19" r="1.5" fill="currentColor"/></symbol>
@@ -52,6 +53,7 @@
     <button data-go="order">নতুন অর্ডার</button>
     <button data-go="orders">আমার অর্ডার</button>
     <button data-go="funds">টাকা যোগ করুন</button>
+    <button data-go="live" id="navLive" hidden>লাইভ সাপোর্ট</button>
   </nav>
 
   <main>
@@ -70,6 +72,8 @@
           <button id="myOrders">আমার অর্ডার</button>
         </div>
       </div>
+
+      <button class="live" id="lsBtn" hidden><svg><use href="#i-headset"/></svg>লাইভ সাপোর্ট<small>সমস্যায় সরাসরি মেসেজ করুন</small></button>
 
       <div class="stats">
         <div class="sc"><svg class="sico"><use href="#s-spent"/></svg><div><div class="v" id="stSpent">0.00 ৳</div><div class="l">মোট খরচ</div></div></div>
@@ -147,6 +151,15 @@
       <div class="card"><h2>আগের অনুরোধ</h2><div id="fundList"></div></div>
     </div>
   </main>
+</div>
+<div class="modal" id="lsModal" hidden>
+  <div class="sheet lft">
+    <h2>লাইভ সাপোর্ট</h2>
+    <p class="hint">কোনো সমস্যা হলে নিচের সাপোর্ট অ্যাকাউন্টে সরাসরি টেলিগ্রামে মেসেজ করুন।</p>
+    <div id="lsAgents"></div>
+    <button class="chan" id="lsChan" hidden><svg><use href="#p-tg"/></svg><span>আমাদের অফিসিয়াল টেলিগ্রাম চ্যানেল<small>নতুন আপডেট ও অফার জানতে জয়েন করুন</small></span></button>
+    <button class="link" id="lsClose">বন্ধ করুন</button>
+  </div>
 </div>
 <div class="modal" id="hlModal" hidden>
   <div class="sheet">

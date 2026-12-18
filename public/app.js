@@ -5,7 +5,7 @@
   const tg = window.Telegram && window.Telegram.WebApp;
 
   // সাপোর্ট লিংক: এখানে নিজের টেলিগ্রাম ও হোয়াটসঅ্যাপ লিংক বসান (ফাঁকা রাখলে বাটনে মেসেজ আসবে)
-  const SUPPORT = { telegram: '', whatsapp: '', helpline: '' }; // অ্যাডমিন প্যানেল থেকে সেট হয়
+  const SUPPORT = { agents: [], channel: '', whatsapp: '', helpline: '' }; // অ্যাডমিন প্যানেল থেকে সেট হয়
 
   const PLATFORMS = {
     ig: /instagram/i, fb: /facebook|\bfb\b/i, yt: /youtube/i, tt: /tiktok/i,
@@ -227,13 +227,18 @@
     if (!go) return;
     $('#nav').hidden = true;
     if (go === 'admin') { window.loadPage('admin'); return; }
+    if (go === 'live') { openLive(); return; }
     show(go);
   });
   function applyConfig(cfg) {
-    SUPPORT.telegram = cfg.supportTelegram || '';
+    SUPPORT.agents = Array.isArray(cfg.supportAgents) ? cfg.supportAgents : [];
+    SUPPORT.channel = cfg.channel || '';
+    const live = SUPPORT.agents.length > 0 || !!SUPPORT.channel;
+    $('#lsBtn').hidden = !live;
+    $('#navLive').hidden = !live;
     SUPPORT.whatsapp = cfg.supportWhatsapp || '';
     SUPPORT.helpline = cfg.helpline || '';
-    $('#supTg').hidden = !SUPPORT.telegram;
+    $('#supTg').hidden = !live;
     $('#supWa').hidden = !SUPPORT.whatsapp;
     $('#supHl').hidden = !SUPPORT.helpline;
     const mt = $('#maint');
@@ -247,7 +252,22 @@
     else if (tg && tg.openLink) tg.openLink(url);
     else window.open(url, '_blank');
   }
-  $('#supTg').addEventListener('click', () => openSupport(SUPPORT.telegram));
+  function openLive() {
+    $('#lsAgents').innerHTML = SUPPORT.agents.length
+      ? SUPPORT.agents.map((a, i) => `<button class="agent" data-url="${esc(a.url)}"><span class="av">${esc(a.user.charAt(0).toUpperCase())}</span><span class="tx"><b>সাপোর্ট ${i + 1}</b><small>@${esc(a.user)}</small></span><span class="go">মেসেজ করুন</span></button>`).join('')
+      : '';
+    $('#lsChan').hidden = !SUPPORT.channel;
+    $('#lsModal').hidden = false;
+  }
+  $('#supTg').addEventListener('click', openLive);
+  $('#lsBtn').addEventListener('click', openLive);
+  $('#lsClose').addEventListener('click', () => { $('#lsModal').hidden = true; });
+  $('#lsModal').addEventListener('click', (e) => {
+    if (e.target.id === 'lsModal') { $('#lsModal').hidden = true; return; }
+    const b = e.target.closest('.agent');
+    if (b) openSupport(b.dataset.url);
+  });
+  $('#lsChan').addEventListener('click', () => openSupport(SUPPORT.channel));
   $('#supWa').addEventListener('click', () => openSupport(SUPPORT.whatsapp));
   $('#supHl').addEventListener('click', () => {
     $('#hlNum').textContent = SUPPORT.helpline;

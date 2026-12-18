@@ -70,7 +70,8 @@
       $('#mk').value = c.markup;
       $('#rm').value = c.rateMult;
       $('#md').value = c.minDeposit;
-      $('#stg').value = c.tgUser ? '@' + c.tgUser : '';
+      [1, 2, 3].forEach((n) => { $('#ag' + n).value = c.agents[n - 1] ? '@' + c.agents[n - 1] : ''; });
+      $('#chn').value = c.channel;
       $('#swa').value = c.waNum;
       $('#hl').value = c.helpline;
       $('#pi').value = c.payInfo;
@@ -86,7 +87,7 @@
     try {
       await api('/admin/settings', {
         markup: $('#mk').value, rateMult: $('#rm').value, minDeposit: $('#md').value,
-        tgUser: $('#stg').value, waNum: $('#swa').value, helpline: $('#hl').value,
+        agents: [$('#ag1').value, $('#ag2').value, $('#ag3').value], channel: $('#chn').value, waNum: $('#swa').value, helpline: $('#hl').value,
         payInfo: $('#pi').value, welcome: $('#wl').value, maintenance: $('#mt').value === '1', maintMsg: $('#mm').value,
       });
       toast('সেভ হয়েছে');
