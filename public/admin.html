@@ -1,14 +1,5 @@
-<!doctype html>
-<html lang="bn">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>অ্যাডমিন</title>
-<link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<header><b>অ্যাডমিন</b><a href="/">ইউজার পেজ</a></header>
+<div class="wrap">
+<header class="top"><b class="brand">অ্যাডমিন</b><button class="link back" id="back">ইউজার পেজ</button></header>
 <main>
   <div class="card">
     <h2>সারসংক্ষেপ</h2>
@@ -23,7 +14,7 @@
 
   <div class="card">
     <h2>ইউজারকে ব্যালেন্স দিন</h2>
-    <label for="bEmail">টেলিগ্রাম আইডি বা ইমেইল</label><input id="bEmail">
+    <label for="bEmail">টেলিগ্রাম আইডি বা ইউজারনেম</label><input id="bEmail">
     <label for="bAmt">পরিমাণ (কাটতে মাইনাস দিন)</label><input id="bAmt" type="number" inputmode="decimal">
     <button class="primary" id="bBtn">আপডেট করুন</button>
   </div>
@@ -39,7 +30,5 @@
     <div id="users"></div>
   </div>
 </main>
+</div>
 <div id="toast"></div>
-<script src="/admin.js"></script>
-</body>
-</html>
